@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>DBM Dental &middot; Patient Queue</title>
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;background:#000;color:#fff;font-family:Lato,Arial,Helvetica,sans-serif}
+#dbm-loading{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+#dbm-loading b{font-size:18px;letter-spacing:.2em;text-transform:uppercase}
+#dbm-loading span{display:block;margin-top:10px;color:#aaa;font-size:14px}
+</style>
+</head>
+<body>
+<div id="dbm-loading"><b>DBM Dental</b><span id="dbm-status">Loading the queue&hellip;</span></div>
+<script>
+/* ------------------------------------------------------------------
+   DBM Dental Patient Queue, hosted page.
+   This page loads the queue from the clinic's Apps Script without using
+   anyone's Google login, so it works even when a phone is signed in to
+   several Google accounts. Upload once; changes to Code.gs show up here
+   automatically.
+   Open with ?page=tv for the TV and ?page=staff for the staff console.
+   ------------------------------------------------------------------ */
+var DBM_API = 'https://script.google.com/macros/s/AKfycbzRtquQnZxSMYfAQU1OR8J1QCj50QKxoWJTcYN10vHt4PEabYUcUlD2L80Giusw6w1yQQ/exec?page=staff';
+
+(function () {
+  var m = /[?&]page=(tv|staff)/.exec(location.search);
+  var page = m ? m[1] : 'join';
+  var tries = 0;
+  function status(t) { var el = document.getElementById('dbm-status'); if (el) el.innerHTML = t; }
+  function load() {
+    var x = new XMLHttpRequest();
+    x.open('GET', DBM_API + '?api=getPage&args=' + encodeURIComponent(JSON.stringify([page])) + '&_=' + new Date().getTime(), true);
+    x.timeout = 30000;
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      var r = null;
+      try { r = JSON.parse(x.responseText); } catch (e) {}
+      if (x.status === 200 && r && r.ok) { start(r.ok); return; }
+      tries++;
+      status(r && r.err ? r.err : 'Cannot reach the queue right now. Trying again&hellip;');
+      setTimeout(load, Math.min(15000, 3000 * tries));
+    };
+    x.send();
+  }
+  function start(p) {
+    document.title = p.title;
+    var st = document.createElement('style');
+    st.appendChild(document.createTextNode(p.css));
+    document.getElementsByTagName('head')[0].appendChild(st);
+    document.body.className = 'p-' + p.page;
+    document.body.innerHTML = p.html;
+    var s = document.createElement('script');
+    s.text = p.js;
+    document.body.appendChild(s);
+  }
+  if (DBM_API.indexOf('http') !== 0) status('Setup needed: paste the Web app URL into DBM_API in this file.');
+  else load();
+})();
+</script>
+</body>
+</html>
