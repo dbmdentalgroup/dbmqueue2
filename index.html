@@ -25,19 +25,20 @@ html,body{margin:0;background:#000;color:#fff;font-family:Lato,Arial,Helvetica,s
    Paste your Web app link from Apps Script (Deploy > Manage deployments)
    between the quote marks. It must end in /exec.
    ================================================================== */
-var DBM_API = 'https://script.google.com/macros/s/AKfycbzRtquQnZxSMYfAQU1OR8J1QCj50QKxoWJTcYN10vHt4PEabYUcUlD2L80Giusw6w1yQQ/exec/?page=staff';
+var DBM_API = 'https://script.google.com/macros/s/AKfycbzRtquQnZxSMYfAQU1OR8J1QCj50QKxoWJTcYN10vHt4PEabYUcUlD2L80Giusw6w1yQQ/exec';
 
 
 /* Nothing below needs editing.
    This page loads the queue from the clinic's Apps Script without using
    anyone's Google login, so it works even when a phone is signed in to
    several Google accounts. Changes to Code.gs show up here automatically.
-   Open with ?page=tv for the TV and ?page=staff for the staff console. */
+   This address opens the STAFF console. Add ?page=join for patients
+   (the QR code does this) and ?page=tv for the waiting-room TV. */
 (function () {
   var api = String(DBM_API).replace(/\s+/g, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
   window.DBM_API = api;
-  var m = /[?&]page=(tv|staff)/.exec(location.search);
-  var page = m ? m[1] : 'join';
+  var m = /[?&]page=(join|tv|staff)/.exec(location.search);
+  var page = m ? m[1] : 'staff';
   var tries = 0;
   function status(t, detail) {
     var el = document.getElementById('dbm-status'); if (el) el.innerHTML = t;
