@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DBM Queue &middot; DBM Dental San Carlos</title>
+<meta name="description" content="Patient queue for Dental de Bulotano y Mabida, San Carlos City branch.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DBM Queue">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DBM Dental">
+<meta property="og:title" content="Patient Queue &middot; DBM Dental San Carlos">
+<meta property="og:description" content="Dental de Bulotano y Mabida: get your queue number at our San Carlos City branch.">
+<meta property="og:url" content="https://dbmdentalgroup.github.io/DBMQueue2/">
+<meta property="og:image" content="https://dbmdentalgroup.github.io/DBMQueue2/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;background:#000;color:#fff;font-family:Lato,Arial,Helvetica,sans-serif}
+#dbm-loading{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+#dbm-loading img{display:block;width:88px;height:88px;border-radius:20px;margin-bottom:16px}
+#dbm-loading b{font-size:18px;letter-spacing:.2em;text-transform:uppercase}
+#dbm-loading span{display:block;margin-top:10px;color:#aaa;font-size:14px;max-width:560px;line-height:1.5}
+#dbm-loading small{display:block;margin-top:14px;color:#666;font-size:11px;word-break:break-all;max-width:560px}
+</style>
+</head>
+<body>
+<div id="dbm-loading"><img src="icon-192.png" alt=""><b>DBM Dental</b><span id="dbm-status">Loading the queue&hellip;</span><small id="dbm-detail"></small></div>
+<script>
+/* ==================================================================
+   DBM Queue: page for GitHub Pages (repository DBMQueue2, index.html)
+
+   THE ONLY LINE TO EDIT IS BELOW.
+   Paste your Web app link from Apps Script (Deploy > Manage deployments)
+   between the quote marks. It must end in /exec.
+   ================================================================== */
+var DBM_API = 'https://script.google.com/macros/s/AKfycbzHvh_tL5jMPNvTaqQhSRrk2yn9Y3j0ssP3cgOIyg75-6qLYAmq9O622CZugj_2NbQ4/exec';
+
+
+/* Lets phones, tablets and computers install the DBM Queue app icon. */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+
+/* Nothing below needs editing.
+   This page loads the queue from the clinic's Apps Script without using
+   anyone's Google login, so it works even when a phone is signed in to
+   several Google accounts. Changes to Code.gs show up here automatically.
+   This address opens the STAFF console. Add ?page=join for patients
+   (the QR code does this) and ?page=tv for the waiting-room TV. */
+(function () {
+  var api = String(DBM_API).replace(/\s+/g, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+  window.DBM_API = api;
+  var m = /[?&]page=(join|tv|staff)/.exec(location.search);
+  var page = m ? m[1] : 'staff';
+  var tries = 0;
+  function status(t, detail) {
+    var el = document.getElementById('dbm-status'); if (el) el.innerHTML = t;
+    var d = document.getElementById('dbm-detail'); if (d) d.innerHTML = detail || '';
+  }
+  function shortUrl() { return api.length > 70 ? api.slice(0, 48) + '&hellip;' + api.slice(-18) : api; }
+  function explain(x, r) {
+    if (r && r.err) return r.err;
+    if (x.status === 0) {
+      return 'Google did not answer this page. In Apps Script, open Deploy &gt; Manage deployments &gt; pencil icon and check ' +
+        '<b>Execute as: Me</b> and <b>Who has access: Anyone</b>. Also check that the link below matches the Web app link there exactly.';
+    }
+    if (x.status === 404) return 'This Web app link does not exist. Copy the current link from Deploy &gt; Manage deployments into DBM_API.';
+    if (x.status === 200) {
+      return 'The script answered with a web page instead of queue data. Paste the latest Code.gs, save, then Deploy &gt; ' +
+        'Manage deployments &gt; pencil icon &gt; Version: <b>New version</b> &gt; Deploy.';
+    }
+    return 'The script returned an error (code ' + x.status + '). Trying again&hellip;';
+  }
+  function load() {
+    var x = new XMLHttpRequest();
+    x.open('GET', api + '?api=getPage&args=' + encodeURIComponent(JSON.stringify([page])) + '&_=' + new Date().getTime(), true);
+    x.timeout = 30000;
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      var r = null;
+      try { r = JSON.parse(x.responseText); } catch (e) {}
+      if (x.status === 200 && r && r.ok) { start(r.ok); return; }
+      tries++;
+      status(explain(x, r), 'Connecting to: ' + shortUrl() + ' &middot; attempt ' + tries);
+      setTimeout(load, Math.min(15000, 3000 * tries));
+    };
+    x.send();
+  }
+  function start(p) {
+    document.title = p.title;
+    var st = document.createElement('style');
+    st.appendChild(document.createTextNode(p.css));
+    document.getElementsByTagName('head')[0].appendChild(st);
+    document.body.className = 'p-' + p.page;
+    document.body.innerHTML = p.html;
+    var s = document.createElement('script');
+    s.text = p.js;
+    document.body.appendChild(s);
+  }
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(api)) {
+    status(api.indexOf('PASTE_') >= 0 ?
+      'Setup needed: paste your Web app link into DBM_API in index.html on GitHub.' :
+      'The Web app link in DBM_API must start with https://script.google.com/ and end with /exec.' +
+      (/\/dev$/.test(api) ? ' This one ends in /dev, which only works for the script owner.' : ''),
+      'Current value: ' + shortUrl());
+  } else {
+    load();
+  }
+})();
+</script>
+</body>
+</html>
