@@ -1,0 +1,25 @@
+// DBM Queue (version 12): lets phones, tablets and computers install the app icon,
+// and brings the queue page to the front when a patient taps a queue alert.
+// Nothing is stored here; every page load comes fresh from the internet.
+self.addEventListener('install', e => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', e => {
+  if (e.request.mode !== 'navigate') return;
+  e.respondWith(fetch(e.request).catch(() => new Response(
+    '<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<body style="margin:0;background:#000;color:#fff;font-family:Arial,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:24px">' +
+    '<div>No internet connection.<br><br>Connect to Wi-Fi or mobile data, then open DBM Queue again.</div>',
+    { headers: { 'Content-Type': 'text/html; charset=utf-8' } })));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const scope = self.registration.scope;
+  let url = (e.notification.data && e.notification.data.url) || scope;
+  if (url.indexOf(scope) !== 0) url = scope;           // only ever open the queue site itself
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) {
+      if (c.url.indexOf(scope) === 0 && c.url.indexOf('page=join') > -1 && 'focus' in c) return c.focus();
+    }
+    return self.clients.openWindow ? self.clients.openWindow(url) : null;
+  }));
+});
