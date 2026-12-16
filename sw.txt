@@ -15,7 +15,6 @@ self.addEventListener('fetch', e => {
 
 // A queue alert from Firebase Cloud Messaging. The server sends data only:
 // { title, body, kind (near, turn, recall, missed, test), ticket, url, force }.
-const IS_SAFARI = /Safari/.test(self.navigator.userAgent) && !/Chrome|Chromium|CriOS|Android/.test(self.navigator.userAgent);
 self.addEventListener('push', e => {
   let p = {};
   try { p = e.data ? e.data.json() : {}; } catch (err) { p = {}; }
@@ -29,15 +28,13 @@ self.addEventListener('push', e => {
   if (url.indexOf(scope) !== 0) url = scope + '?page=join';       // only ever open the queue site itself
   const urgent = kind === 'turn' || kind === 'recall';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    let onScreen = false;
     for (const c of list) {
       if (c.url.indexOf(scope) !== 0 || c.url.indexOf('page=join') < 0) continue;
       try { c.postMessage({ dbmq: 'push', kind: kind }); } catch (err) {}
-      if (c.visibilityState === 'visible') onScreen = true;
     }
-    // The open queue page rings by itself, so no second notice, except for a test alert.
-    // Safari must show a notice for every alert, or it stops sending them.
-    if (onScreen && d.force !== '1' && !IS_SAFARI) return;
+    // A notice is always shown. A computer or phone left idle can still report the page as on
+    // screen, so skipping the notice there could mean a missed turn. The page rings as well, and
+    // the shared tag keeps it to one notice.
     return self.registration.showNotification(title, {
       body: body,
       tag: 'dbmq',
