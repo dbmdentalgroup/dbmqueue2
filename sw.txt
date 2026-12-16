@@ -1,6 +1,7 @@
-// DBM Queue (version 12): lets phones, tablets and computers install the app icon,
-// and brings the queue page to the front when a patient taps a queue alert.
-// Nothing is stored here; every page load comes fresh from the internet.
+// DBM Queue (version 13): lets phones, tablets and computers install the app icon,
+// shows queue alerts sent through Firebase, and brings the queue page to the front
+// when a patient taps an alert.
+// Nothing is stored here, and no Firebase keys are in this file.
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
@@ -11,6 +12,45 @@ self.addEventListener('fetch', e => {
     '<div>No internet connection.<br><br>Connect to Wi-Fi or mobile data, then open DBM Queue again.</div>',
     { headers: { 'Content-Type': 'text/html; charset=utf-8' } })));
 });
+
+// A queue alert from Firebase Cloud Messaging. The server sends data only:
+// { title, body, kind (near, turn, recall, missed, test), ticket, url, force }.
+const IS_SAFARI = /Safari/.test(self.navigator.userAgent) && !/Chrome|Chromium|CriOS|Android/.test(self.navigator.userAgent);
+self.addEventListener('push', e => {
+  let p = {};
+  try { p = e.data ? e.data.json() : {}; } catch (err) { p = {}; }
+  const d = (p && p.data) || {};
+  const n = (p && p.notification) || {};
+  const scope = self.registration.scope;
+  const title = String(d.title || n.title || 'DBM Queue').slice(0, 120);
+  const body = String(d.body || n.body || 'Open your queue page to see your place in line.').slice(0, 300);
+  const kind = String(d.kind || '');
+  let url = String(d.url || '');
+  if (url.indexOf(scope) !== 0) url = scope + '?page=join';       // only ever open the queue site itself
+  const urgent = kind === 'turn' || kind === 'recall';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    let onScreen = false;
+    for (const c of list) {
+      if (c.url.indexOf(scope) !== 0 || c.url.indexOf('page=join') < 0) continue;
+      try { c.postMessage({ dbmq: 'push', kind: kind }); } catch (err) {}
+      if (c.visibilityState === 'visible') onScreen = true;
+    }
+    // The open queue page rings by itself, so no second notice, except for a test alert.
+    // Safari must show a notice for every alert, or it stops sending them.
+    if (onScreen && d.force !== '1' && !IS_SAFARI) return;
+    return self.registration.showNotification(title, {
+      body: body,
+      tag: 'dbmq',
+      renotify: true,
+      requireInteraction: urgent,
+      vibrate: urgent ? [500, 200, 500, 200, 500, 200, 500] : [400, 200, 400],
+      icon: 'icon-192.png',
+      badge: 'icon-192.png',
+      data: { url: url }
+    });
+  }));
+});
+
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const scope = self.registration.scope;
