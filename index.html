@@ -5,7 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DBM Queue &middot; DBM Dental San Carlos</title>
 <meta name="description" content="Patient queue for Dental de Bulotano y Mabida, San Carlos City branch.">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" id="dbm-manifest" href="manifest.webmanifest">
+<script>
+/* Patients who add the queue page to their Home Screen get the patient app (it opens ?page=join).
+   Staff and the TV keep the main app (it opens the staff console). */
+if (/[?&]page=join(&|$)/.test(location.search)) document.getElementById('dbm-manifest').setAttribute('href', 'manifest-join.webmanifest');
+/* v16: Bacolod and Murcia patients get their own Home Screen app (it opens their branch). */
+(function () { var m = /[?&]b=(bacolod|murcia)/i.exec(location.search); if (m && /[?&]page=join(&|$)/.test(location.search)) document.getElementById('dbm-manifest').setAttribute('href', 'manifest-join-' + m[1].toLowerCase() + '.webmanifest'); })();
+</script>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#000000">
@@ -17,8 +24,8 @@
 <meta property="og:site_name" content="DBM Dental">
 <meta property="og:title" content="Patient Queue &middot; DBM Dental San Carlos">
 <meta property="og:description" content="Dental de Bulotano y Mabida: get your queue number at our San Carlos City branch.">
-<meta property="og:url" content="https://www.dbmdental.com/dbmqueue2/">
-<meta property="og:image" content="https://www.dbmdental.com/dbmqueue2/og-image.png">
+<meta property="og:url" content="https://dbmdental.com/dbmqueue2/">
+<meta property="og:image" content="https://dbmdental.com/dbmqueue2/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -43,10 +50,11 @@ html,body{margin:0;background:#000;color:#fff;font-family:Lato,Arial,Helvetica,s
    Paste your Web app link from Apps Script (Deploy > Manage deployments)
    between the quote marks. It must end in /exec.
    ================================================================== */
-var DBM_API = 'https://script.google.com/macros/s/AKfycbzRtquQnZxSMYfAQU1OR8J1QCj50QKxoWJTcYN10vHt4PEabYUcUlD2L80Giusw6w1yQQ/exec';
+var DBM_API = 'https://script.google.com/macros/s/AKfycbzHvh_tL5jMPNvTaqQhSRrk2yn9Y3j0ssP3cgOIyg75-6qLYAmq9O622CZugj_2NbQ4/exec';
 
 
-/* Lets phones, tablets and computers install the DBM Queue app icon. */
+/* Lets phones, tablets and computers install the DBM Queue app icon,
+   and receives the patient alerts sent through Firebase (version 13). */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 
 /* Nothing below needs editing.
@@ -81,7 +89,8 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
   }
   function load() {
     var x = new XMLHttpRequest();
-    x.open('GET', api + '?api=getPage&args=' + encodeURIComponent(JSON.stringify([page])) + '&_=' + new Date().getTime(), true);
+    var bm = /[?&]b=([a-z]+)/i.exec(location.search);   /* v16: ?b=bacolod or ?b=murcia */
+    x.open('GET', api + '?api=getPage&args=' + encodeURIComponent(JSON.stringify([page])) + (bm ? '&b=' + bm[1].toLowerCase() : '') + '&_=' + new Date().getTime(), true);
     x.timeout = 30000;
     x.onreadystatechange = function () {
       if (x.readyState !== 4) return;
